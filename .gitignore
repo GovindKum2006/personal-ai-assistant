@@ -11,3 +11,6 @@ __pycache__/
 screenshots/
 .pytest_cache/
 .vercel/
+
+.vercel
+.env*
