@@ -8,7 +8,10 @@ and asynchronous Speech-to-Text for English, Hindi, and Hinglish.
 
 from __future__ import annotations
 
-import audioop
+try:
+    import audioop
+except ImportError:  # pragma: no cover
+    audioop = None
 import collections
 import queue
 import re

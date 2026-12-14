@@ -12,6 +12,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from fastapi.testclient import TestClient
+
 from assistant.automation import WindowsAutomation
 from assistant.brain import (
     MODE_BACKUP,
@@ -24,7 +26,9 @@ from assistant.commands import CommandRouter
 from assistant.listener import VoiceListener, list_input_devices
 from assistant.memory import MemoryManager
 from assistant.voice import VOICE_PROFILES, VoiceEngine, list_output_devices
-from config import load_config
+from backend.api import JarvisWebService, create_api_router
+from config import JarvisConfig, load_config
+from server import create_app
 
 
 class TestMemoryAndProfile(unittest.TestCase):
@@ -253,6 +257,60 @@ class TestRouterOfflineCommands(unittest.TestCase):
         self.assertTrue(r1.requires_confirmation)
         r2 = self.router.handle("yes")
         self.assertIn("Executed `hello_jarvis.py` successfully", r2.text)
+
+
+class TestFastAPIWebBackend(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.tmpdir.name) / "web_memory.db"
+        cfg = JarvisConfig(
+            gemini_api_key="",
+            gemini_model="gemini-3.5-flash-lite",
+            database_path=self.db_path,
+        )
+        self.service = JarvisWebService(cfg=cfg)
+        from fastapi import FastAPI
+        app = FastAPI()
+        app.include_router(create_api_router(self.service))
+        self.client = TestClient(app)
+
+    def tearDown(self) -> None:
+        self.tmpdir.cleanup()
+
+    def test_health_chat_memory_and_web_open_endpoints(self) -> None:
+        h = self.client.get("/api/health")
+        self.assertEqual(h.status_code, 200)
+        h_json = h.json()
+        self.assertEqual(h_json["status"], "ok")
+        self.assertEqual(h_json["user_name"], "Govind Kumar")
+        self.assertEqual(h_json["mode"], MODE_LOCAL)
+
+        # Calculator & DSA in web API
+        c1 = self.client.post("/api/chat", json={"message": "What is 15 percent of 200?", "language": "en"})
+        self.assertEqual(c1.status_code, 200)
+        self.assertIn("30", c1.json()["reply"])
+
+        c2 = self.client.post("/api/chat", json={"message": "Open YouTube", "language": "en"})
+        self.assertEqual(c2.status_code, 200)
+        self.assertEqual(c2.json()["open_url"], "https://www.youtube.com")
+
+        # Memory CRUD endpoints
+        t_add = self.client.post("/api/memory/tasks", json={"title": "Test mobile PWA"})
+        self.assertEqual(t_add.status_code, 200)
+        tid = t_add.json()["id"]
+        m_get = self.client.get("/api/memory")
+        self.assertEqual(m_get.status_code, 200)
+        self.assertTrue(any(t["id"] == tid for t in m_get.json()["tasks"]))
+        self.assertEqual(self.client.delete(f"/api/memory/tasks/{tid}").status_code, 200)
+
+    def test_full_app_serves_pwa_files(self) -> None:
+        app = create_app()
+        client = TestClient(app)
+        self.assertEqual(client.get("/").status_code, 200)
+        self.assertEqual(client.get("/manifest.json").status_code, 200)
+        self.assertEqual(client.get("/sw.js").status_code, 200)
+        self.assertEqual(client.get("/styles.css").status_code, 200)
+        self.assertEqual(client.get("/app.js").status_code, 200)
 
 
 if __name__ == "__main__":

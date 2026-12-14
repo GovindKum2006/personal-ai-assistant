@@ -114,3 +114,28 @@ pip install -r requirements.txt
 - `"Run script hello_jarvis.py"` *(asks confirmation)*
 - `"Close Notepad"` *(asks confirmation)*
 - `"Explain quicksort in Python with time complexity"`
+
+---
+
+## Mobile PWA & Cloud Deployment (Render + Vercel)
+
+JARVIS includes a responsive HTML/CSS/JS Progressive Web App (`frontend/`) powered by FastAPI (`server.py`, `backend/api.py`):
+
+### Run Web App Locally
+```powershell
+.\.venv\Scripts\uvicorn.exe server:app --host 0.0.0.0 --port 8000
+```
+Open `http://localhost:8000` in Chrome or Edge.
+
+### Deploy Backend on Render (HTTPS)
+1. Push this repo to GitHub (`GovindKum2006/personal-ai-assistant`).
+2. In **Render** → **New +** → **Blueprint** (or **Web Service**) → select `personal-ai-assistant`.
+3. Render reads `render.yaml` (`pip install -r requirements-cloud.txt` and `uvicorn server:app --host 0.0.0.0 --port $PORT`).
+4. Add environment variables in Render Dashboard: `GEMINI_API_KEY` (and optional `BACKUP_AI_API_KEY`).
+5. Copy your live Render URL, e.g. `https://jarvis-ai-backend.onrender.com`.
+
+### Deploy Frontend PWA on Vercel (HTTPS for Android)
+1. In **Vercel** → **Add New Project** → import `personal-ai-assistant` (uses `vercel.json` with `outputDirectory: "frontend"`).
+2. Deploy to get your public HTTPS URL (e.g. `https://personal-ai-assistant.vercel.app`).
+3. Open that URL on your Android phone in **Chrome**, tap **⚙ Settings** → paste your Render HTTPS backend URL → **Test Connection** → **Save & Apply** (or visit `https://your-vercel-url/?api=https://your-render-url`).
+4. Tap **📲 Install JARVIS App** (or Chrome menu → **Add to Home screen**) to install JARVIS as a native-like Android PWA!

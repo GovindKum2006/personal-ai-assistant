@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070B14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>J.A.R.V.I.S. — Personal AI Assistant</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Drawer Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay hidden"></div>
+
+    <!-- Sidebar / Mobile Control Drawer -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div>
+          <h1 class="brand-title">J.A.R.V.I.S.</h1>
+          <p class="brand-sub">Personal AI Companion</p>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close menu">✕</button>
+      </div>
+
+      <!-- Animated Voice Orb & Waveform Card -->
+      <section class="card wave-card">
+        <div class="status-row">
+          <span id="voiceStateBadge" class="status-dot idle">● IDLE</span>
+          <span id="connPill" class="mini-pill">Connecting...</span>
+        </div>
+        <p id="voiceStateDetail" class="status-detail">Tap Start Voice to begin two-way conversation</p>
+        <div class="orb-wrap">
+          <div id="jarvisOrb" class="jarvis-orb idle"></div>
+          <canvas id="waveformCanvas" width="260" height="78"></canvas>
+        </div>
+      </section>
+
+      <!-- Start / Stop Assistant -->
+      <div class="action-row">
+        <button id="startVoiceBtn" class="btn btn-green">Start Voice</button>
+        <button id="stopVoiceBtn" class="btn btn-red" disabled>Stop</button>
+      </div>
+
+      <!-- Language & Voice Controls -->
+      <section class="card ctrl-card">
+        <label class="card-label">Voice Language</label>
+        <div id="langGroup" class="seg-group" role="group" aria-label="Voice Language">
+          <button class="seg-btn active" data-lang="auto">Auto</button>
+          <button class="seg-btn" data-lang="en">English</button>
+          <button class="seg-btn" data-lang="hi">Hindi</button>
+        </div>
+
+        <label class="toggle-row">
+          <span>Continuous Listening</span>
+          <input id="continuousToggle" type="checkbox" checked />
+        </label>
+
+        <label class="toggle-row">
+          <span>Mute Voice Responses</span>
+          <input id="muteToggle" type="checkbox" />
+        </label>
+
+        <button id="stopSpeakingBtn" class="btn btn-slate full-width">⏹ Stop Speaking</button>
+      </section>
+
+      <!-- Memory, Settings, PWA Install -->
+      <div class="action-row">
+        <button id="openMemoryBtn" class="btn btn-outline">Memory Vault</button>
+        <button id="openSettingsBtn" class="btn btn-dark">⚙ Settings</button>
+      </div>
+
+      <button id="installPwaBtn" class="btn btn-cyan full-width hidden">📲 Install JARVIS App</button>
+
+      <!-- Quick Commands -->
+      <section class="card quick-card">
+        <label class="card-label">Quick Commands</label>
+        <div class="quick-grid">
+          <button class="chip-btn" data-cmd="What is the date and time?">Time & Date</button>
+          <button class="chip-btn" data-cmd="Calculate 15 percent of 200">Math 15%</button>
+          <button class="chip-btn" data-cmd="Show my tasks">My Tasks</button>
+          <button class="chip-btn" data-cmd="Who am I?">My Profile</button>
+          <button class="chip-btn" data-cmd="Open YouTube">Open YouTube</button>
+          <button class="chip-btn" data-cmd="Explain binary search">Binary Search</button>
+        </div>
+      </section>
+
+      <footer class="sidebar-footer">
+        <span id="sidebarAiStatus">Checking AI mode...</span>
+      </footer>
+    </aside>
+
+    <!-- Main Chat & Voice Workspace -->
+    <main class="main-area">
+      <header class="top-bar">
+        <div class="top-left">
+          <button id="openSidebarBtn" class="icon-btn mobile-only" aria-label="Open menu">☰</button>
+          <div>
+            <div id="greetingTitle" class="greeting-title">Welcome back, Govind Kumar</div>
+            <div id="mobileSubStatus" class="mobile-sub mobile-only">Tap 🎙 or Start Voice</div>
+          </div>
+        </div>
+        <div class="top-pills">
+          <span id="aiModePill" class="pill mode-online">ONLINE AI</span>
+          <span id="activityPill" class="pill state-ready">READY</span>
+        </div>
+      </header>
+
+      <!-- Scrollable Conversation Feed -->
+      <section id="chatFeed" class="chat-feed" aria-live="polite"></section>
+
+      <!-- Inline Confirmation Banner -->
+      <div id="confirmBanner" class="confirm-banner hidden">
+        <span id="confirmPromptText" class="confirm-text"></span>
+        <div class="confirm-actions">
+          <button id="confirmYesBtn" class="btn btn-green btn-sm">Confirm</button>
+          <button id="confirmNoBtn" class="btn btn-red btn-sm">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Bottom Voice & Optional Text Input Bar -->
+      <footer class="input-dock">
+        <div id="liveTranscript" class="live-transcript">
+          🎙 Voice-First Ready — tap Start Voice or 🎙 Mic to talk naturally
+        </div>
+        <div class="input-row">
+          <button id="pttMicBtn" class="btn btn-mic" aria-label="Speak once">🎙 Mic</button>
+          <input
+            id="textInput"
+            class="text-input"
+            type="text"
+            placeholder="Optional text — or speak in English, Hindi, or Hinglish..."
+            autocomplete="off"
+          />
+          <button id="sendBtn" class="btn btn-blue">Send</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>JARVIS Settings</h2>
+        <button id="closeSettingsBtn" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label" for="backendUrlInput">Backend API URL (Render HTTPS or blank for same-origin)</label>
+        <input id="backendUrlInput" class="field-input" type="url" placeholder="https://jarvis-api.onrender.com" />
+
+        <label class="field-label" for="voiceProfileSelect">Female Voice</label>
+        <select id="voiceProfileSelect" class="field-input">
+          <option value="auto">Auto Female (Neerja EN/Hinglish + Swara HI)</option>
+          <option value="neerja">Neerja Female (Indian English / Hinglish)</option>
+          <option value="swara">Swara Female (Hindi / Hinglish)</option>
+          <option value="aria">Aria Female (Soft US English)</option>
+        </select>
+
+        <label class="field-label" for="voiceRateSlider">Speaking Speed: <span id="voiceRateVal">175</span> WPM</label>
+        <input id="voiceRateSlider" class="slider" type="range" min="120" max="240" step="5" value="175" />
+
+        <p class="hint-text">
+          Security: API keys (`GEMINI_API_KEY` / `BACKUP_AI_API_KEY`) live only on the FastAPI backend server and are never exposed to the browser.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button id="testBackendBtn" class="btn btn-outline">Test Connection</button>
+        <button id="saveSettingsBtn" class="btn btn-green">Save & Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Memory Vault Modal -->
+  <div id="memoryModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2>Personal Memory Vault</h2>
+        <button id="closeMemoryBtn" class="icon-btn">✕</button>
+      </div>
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="tasks">Tasks</button>
+        <button class="tab-btn" data-tab="notes">Notes</button>
+        <button class="tab-btn" data-tab="prefs">Profile</button>
+        <button class="tab-btn" data-tab="history">History</button>
+      </div>
+      <div id="memoryBody" class="modal-body memory-body"></div>
+    </div>
+  </div>
+
+  <script src="/config.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
